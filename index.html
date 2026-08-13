@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PTL — Control de Vacaciones</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FFFFFF;
+    --ink:#1C1C1A;
+    --muted:#6B6B66;
+    --line:#E4E4DF;
+    --green:#2A2A28;
+    --green-tint:#EFEFED;
+    --green-dim:#8C8C88;
+    --amber:#B8863B;
+    --red:#A6403A;
+    --radius:2px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  header.top{
+    display:flex;
+    align-items:center;
+    gap:18px;
+    padding:28px 32px 20px;
+    border-bottom:1px solid var(--line);
+  }
+  header.top img{ height:48px; width:auto; display:block; }
+  header.top .titles h1{
+    font-family:'Fraunces',serif;
+    font-weight:500;
+    font-style:italic;
+    font-size:26px;
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  header.top .titles p{
+    margin:2px 0 0;
+    font-size:12.5px;
+    color:var(--muted);
+    letter-spacing:.02em;
+  }
+  nav.tabs{
+    display:flex;
+    gap:2px;
+    padding:0 32px;
+    border-bottom:1px solid var(--line);
+    background:#fff;
+    position:sticky;
+    top:0;
+    z-index:10;
+  }
+  nav.tabs button{
+    appearance:none;
+    border:none;
+    background:none;
+    font-family:'Inter',sans-serif;
+    font-size:13.5px;
+    font-weight:500;
+    color:var(--muted);
+    padding:14px 16px 12px;
+    cursor:pointer;
+    border-bottom:2px solid transparent;
+    letter-spacing:.01em;
+  }
+  nav.tabs button.active{
+    color:var(--ink);
+    border-bottom-color:var(--green);
+  }
+  main{
+    max-width:920px;
+    margin:0 auto;
+    padding:36px 32px 80px;
+  }
+  section.view{ display:none; }
+  section.view.active{ display:block; animation:fade .25s ease; }
+  @keyframes fade{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;} }
+
+  h2.section-title{
+    font-family:'Fraunces',serif;
+    font-weight:500;
+    font-size:20px;
+    margin:0 0 4px;
+  }
+  p.section-sub{
+    margin:0 0 28px;
+    font-size:13px;
+    color:var(--muted);
+  }
+
+  /* Formulario */
+  .form-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:18px 20px;
+    max-width:560px;
+  }
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  .field.full{ grid-column:1 / -1; }
+  .field label{
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--muted);
+    font-weight:500;
+  }
+  .field select, .field input, .field textarea{
+    font-family:'Inter',sans-serif;
+    font-size:14.5px;
+    padding:10px 12px;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    background:#fff;
+    color:var(--ink);
+  }
+  .field select:focus, .field input:focus, .field textarea:focus{
+    outline:none;
+    border-color:var(--green);
+  }
+  .field textarea{ resize:vertical; min-height:60px; font-family:'Inter',sans-serif; }
+  .field input[readonly]{ background:#FAFAF8; color:var(--muted); }
+
+  .saldo-preview{
+    max-width:560px;
+    margin-top:22px;
+    padding:16px 18px;
+    background:var(--green-tint);
+    border-radius:var(--radius);
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-size:13.5px;
+  }
+  .saldo-preview .num{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:20px;
+    color:var(--green);
+  }
+  .saldo-preview.warn{ background:#FBF0E4; }
+  .saldo-preview.warn .num{ color:var(--amber); }
+
+  button.primary{
+    margin-top:24px;
+    appearance:none;
+    border:none;
+    background:var(--ink);
+    color:#fff;
+    font-family:'Inter',sans-serif;
+    font-weight:500;
+    font-size:14px;
+    padding:12px 22px;
+    border-radius:var(--radius);
+    cursor:pointer;
+  }
+  button.primary:hover{ background:var(--green); }
+  button.primary:disabled{ background:#C6C6C0; cursor:default; }
+
+  button.secondary{
+    appearance:none;
+    border:1px solid var(--line);
+    background:#fff;
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    font-weight:500;
+    font-size:13px;
+    padding:9px 16px;
+    border-radius:var(--radius);
+    cursor:pointer;
+  }
+  button.secondary:hover{ border-color:var(--green); color:var(--green); }
+
+  .ge-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:10px 0;
+    border-bottom:1px solid var(--line);
+    font-size:13.5px;
+  }
+  .ge-row .iniciales{ color:var(--muted); font-size:11.5px; margin-left:6px; }
+  .ge-delete{
+    appearance:none;
+    border:none;
+    background:none;
+    color:var(--red);
+    font-size:12.5px;
+    cursor:pointer;
+    font-family:'Inter',sans-serif;
+    padding:0;
+  }
+  .ge-delete:hover{ text-decoration:underline; }
+  .ge-delete:disabled{ color:var(--muted); cursor:default; text-decoration:none; }
+
+  .tabla-solicitudes{ width:100%; border-collapse:collapse; font-size:13.5px; }
+  .tabla-solicitudes th{
+    text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.05em;
+    color:var(--muted); font-weight:500; padding:8px 10px 8px 0; border-bottom:1px solid var(--line);
+  }
+  .tabla-solicitudes td{ padding:10px 10px 10px 0; border-bottom:1px solid var(--line); vertical-align:middle; }
+  .tabla-solicitudes td.dias{ font-family:'IBM Plex Mono',monospace; }
+  .tabla-solicitudes td.comentario{ color:var(--muted); font-size:12.5px; max-width:220px; }
+  .tabla-solicitudes input, .tabla-solicitudes select{
+    font-family:'Inter',sans-serif; font-size:13px; padding:6px 8px;
+    border:1px solid var(--line); border-radius:var(--radius); width:100%;
+  }
+  .acciones-row{ display:flex; gap:12px; white-space:nowrap; }
+  .accion-btn{
+    appearance:none; border:none; background:none; cursor:pointer;
+    font-family:'Inter',sans-serif; font-size:12.5px; padding:0;
+  }
+  .accion-btn.editar{ color:var(--green); }
+  .accion-btn.eliminar{ color:var(--red); }
+  .accion-btn.guardar{ color:var(--green); font-weight:500; }
+  .accion-btn.cancelar{ color:var(--muted); }
+  .accion-btn.aprobar{ color:var(--green); font-weight:500; }
+  .estado-cell{ font-size:12px; }
+  .estado-pendiente{ color:var(--amber); font-weight:500; }
+  .estado-aprobada{ color:var(--muted); }
+  .accion-btn:hover{ text-decoration:underline; }
+  .accion-btn:disabled{ color:var(--muted); cursor:default; text-decoration:none; }
+
+  .toast{
+    max-width:560px;
+    margin-top:18px;
+    padding:14px 16px;
+    border-radius:var(--radius);
+    font-size:13.5px;
+    display:none;
+  }
+  .toast.ok{ background:var(--green-tint); color:var(--green); display:block; }
+  .toast.err{ background:#F7E7E5; color:var(--red); display:block; }
+
+  /* Saldos */
+  .saldo-row{
+    display:grid;
+    grid-template-columns:150px 1fr 90px;
+    align-items:center;
+    gap:16px;
+    padding:16px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .saldo-row .nombre{ font-size:14.5px; font-weight:500; }
+  .saldo-row .iniciales{ font-size:11.5px; color:var(--muted); display:block; margin-top:1px; }
+  .bar-track{
+    height:10px;
+    background:var(--green-tint);
+    border-radius:6px;
+    overflow:hidden;
+    position:relative;
+  }
+  .bar-fill{
+    height:100%;
+    background:var(--green);
+    border-radius:6px 0 0 6px;
+    transition:width .4s ease;
+  }
+  .saldo-row .valor{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:15px;
+    text-align:right;
+  }
+  .saldo-footnote{
+    margin-top:20px;
+    font-size:12px;
+    color:var(--muted);
+  }
+
+  /* Listado mensual */
+  .filter-row{ display:flex; gap:10px; margin-bottom:22px; align-items:center; }
+  .filter-row select{
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    padding:8px 10px;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+  }
+  .cal-months-grid{
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:12px 28px;
+  }
+  .mes-block{ margin-bottom:0; }
+  .mes-block h3{
+    font-family:'Fraunces',serif;
+    font-style:italic;
+    font-weight:500;
+    font-size:14.5px;
+    margin:0 0 8px;
+    text-transform:capitalize;
+  }
+  .cal-legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap:16px 20px;
+    margin-bottom:28px;
+    padding-bottom:20px;
+    border-bottom:1px solid var(--line);
+  }
+  .cal-legend-item{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    font-size:13px;
+    color:var(--ink);
+  }
+  .cal-legend-dot{
+    width:9px; height:9px;
+    border-radius:50%;
+    display:inline-block;
+    flex-shrink:0;
+  }
+  .cal-grid{
+    display:grid;
+    grid-template-columns:repeat(7, 1fr);
+    gap:1px;
+    background:var(--line);
+    border:1px solid var(--line);
+  }
+  .cal-weekday{
+    background:#fff;
+    text-align:center;
+    font-size:9px;
+    text-transform:uppercase;
+    letter-spacing:.05em;
+    color:var(--muted);
+    font-weight:500;
+    padding:5px 0;
+  }
+  .cal-cell{
+    background:#fff;
+    min-height:38px;
+    padding:3px 4px;
+    position:relative;
+  }
+  .cal-cell.empty{ background:#FAFAF8; }
+  .cal-cell.has-vac{ background:var(--green-tint); }
+  .cal-daynum{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:9.5px;
+    color:var(--muted);
+  }
+  .cal-dots{
+    display:flex;
+    flex-wrap:wrap;
+    gap:2px;
+    margin-top:2px;
+  }
+  .cal-dot{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:7.5px;
+    font-weight:500;
+    color:#fff;
+    padding:1px 3px;
+    border-radius:2px;
+    line-height:1.3;
+  }
+  @media (max-width: 640px){
+    .cal-months-grid{ grid-template-columns:1fr; }
+    .cal-cell{ min-height:40px; padding:4px; }
+    .cal-dot{ font-size:8px; padding:1px 3px; }
+  }
+  .empty-state{
+    padding:40px 0;
+    color:var(--muted);
+    font-size:13.5px;
+  }
+  .loading{ padding:60px 0; text-align:center; color:var(--muted); font-size:13.5px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <img id="logoImg" src="data:image/png;base64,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" alt="PTL">
+  <div class="titles">
+    <h1>Control de vacaciones</h1>
+    <p>PTL · Prieto Tax &amp; Legal · saldos progresivos y solicitudes del equipo</p>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-view="formulario">Ingresar vacaciones</button>
+  <button class="tab-btn" data-view="saldos">Saldos del equipo</button>
+  <button class="tab-btn" data-view="resumen">Resumen por persona</button>
+  <button class="tab-btn" data-view="listado">Listado mensual</button>
+  <button class="tab-btn" data-view="solicitudes">Solicitudes</button>
+</nav>
+
+<main>
+
+  <!-- FORMULARIO -->
+  <section class="view active" id="view-formulario">
+    <h2 class="section-title">Ingresar vacaciones</h2>
+    <p class="section-sub">Al registrar, se descuenta del saldo y se genera un borrador en Gmail para administración y remuneraciones.</p>
+
+    <div class="form-grid">
+      <div class="field full">
+        <label for="fEmpleado">Persona</label>
+        <select id="fEmpleado"></select>
+      </div>
+      <div class="field">
+        <label for="fInicio">Fecha inicio</label>
+        <input type="date" id="fInicio">
+      </div>
+      <div class="field">
+        <label for="fDias">Días hábiles</label>
+        <input type="number" id="fDias" step="0.5" min="0">
+      </div>
+      <div class="field">
+        <label for="fFin">Fecha término (calculada)</label>
+        <input type="date" id="fFin" readonly>
+      </div>
+      <div class="field full">
+        <label for="fComentario">Comentario (opcional)</label>
+        <textarea id="fComentario" placeholder="Ej: primera semana de vacaciones de verano"></textarea>
+      </div>
+    </div>
+
+    <div class="saldo-preview" id="saldoPreview" style="display:none;">
+      <div>
+        <div id="saldoPreviewLabel">Saldo actual</div>
+      </div>
+      <div class="num" id="saldoPreviewNum">—</div>
+    </div>
+
+    <button class="primary" id="btnSubmit">Registrar solicitud</button>
+    <div class="toast" id="toast"></div>
+  </section>
+
+  <!-- SALDOS -->
+  <section class="view" id="view-saldos">
+    <h2 class="section-title">Saldos del equipo</h2>
+    <p class="section-sub">Días progresivos disponibles, calculados a hoy (1,25 días acumulados por mes trabajado).</p>
+    <div id="saldosList"><div class="loading">Cargando…</div></div>
+    <div class="saldo-footnote" id="saldosFootnote"></div>
+
+    <button class="secondary" id="btnGestionEquipo" style="margin-top:24px;">Gestionar equipo</button>
+
+    <div id="gestionEquipoPanel" style="display:none; margin-top:20px; padding:22px; border:1px solid var(--line); border-radius:2px; max-width:520px;">
+      <h3 style="font-family:'Fraunces',serif; font-style:italic; font-weight:500; font-size:15px; margin:0 0 4px;">Agregar trabajador</h3>
+      <p class="section-sub" style="margin-bottom:16px;">El saldo inicial se calcula proporcional a los días trabajados hasta fin de ese mes.</p>
+
+      <div class="form-grid" style="max-width:480px;">
+        <div class="field">
+          <label for="geNombre">Nombre</label>
+          <input type="text" id="geNombre" placeholder="Nombre completo">
+        </div>
+        <div class="field">
+          <label for="geIniciales">Iniciales</label>
+          <input type="text" id="geIniciales" placeholder="Ej: JP" maxlength="4">
+        </div>
+        <div class="field full">
+          <label for="geEmail">Email (cuenta @prietotaxlegal.cl)</label>
+          <input type="email" id="geEmail" placeholder="nombre@prietotaxlegal.cl">
+        </div>
+        <div class="field full">
+          <label for="geFechaIngreso">Fecha de ingreso</label>
+          <input type="date" id="geFechaIngreso">
+        </div>
+      </div>
+      <div class="saldo-footnote" id="geSaldoPreview" style="margin-top:10px;"></div>
+      <button class="primary" id="geBtnAgregar" style="margin-top:16px;">Agregar</button>
+      <div class="toast" id="geToast"></div>
+
+      <h3 style="font-family:'Fraunces',serif; font-style:italic; font-weight:500; font-size:15px; margin:32px 0 4px;">Trabajadores actuales</h3>
+      <div id="geLista"></div>
+    </div>
+  </section>
+
+  <!-- RESUMEN POR PERSONA -->
+  <section class="view" id="view-resumen">
+    <h2 class="section-title">Resumen por persona</h2>
+    <p class="section-sub">Saldo actual y días de vacaciones tomados por año.</p>
+
+    <div class="field" style="max-width:280px; margin-bottom:24px;">
+      <label for="rEmpleado">Persona</label>
+      <select id="rEmpleado"></select>
+    </div>
+
+    <div class="saldo-preview" id="resumenSaldoBox" style="max-width:280px; display:flex;">
+      <div>Saldo actual</div>
+      <div class="num" id="resumenSaldoNum">—</div>
+    </div>
+    <p class="saldo-footnote" id="resumenSaldoNota" style="max-width:280px;"></p>
+
+    <h3 style="font-family:'Fraunces',serif; font-style:italic; font-weight:500; font-size:16px; margin:32px 0 4px;">Días tomados por año</h3>
+    <div id="resumenAnios"><div class="loading">Cargando…</div></div>
+  </section>
+
+  <!-- LISTADO -->
+  <section class="view" id="view-listado">
+    <h2 class="section-title">Listado mensual</h2>
+    <p class="section-sub">Vacaciones tomadas por todo el equipo, agrupadas por mes.</p>
+    <div class="filter-row">
+      <select id="filtroAnio"></select>
+    </div>
+    <div id="listadoContainer"><div class="loading">Cargando…</div></div>
+  </section>
+
+  <!-- SOLICITUDES (admin: editar / eliminar) -->
+  <section class="view" id="view-solicitudes">
+    <h2 class="section-title">Solicitudes</h2>
+    <p class="section-sub">Listado completo de vacaciones registradas. Puedes editar o eliminar cualquier solicitud.</p>
+    <div class="filter-row">
+      <select id="filtroAnioSolicitudes"></select>
+      <select id="ordenSolicitudes">
+        <option value="fecha_desc">Fecha (más reciente primero)</option>
+        <option value="fecha_asc">Fecha (más antigua primero)</option>
+        <option value="trabajador_asc">Trabajador (A-Z)</option>
+        <option value="trabajador_desc">Trabajador (Z-A)</option>
+      </select>
+    </div>
+    <div id="solicitudesToast" class="toast"></div>
+    <div id="solicitudesContainer"><div class="loading">Cargando…</div></div>
+  </section>
+
+</main>
+
+<script>
+// ======= CONFIGURACIÓN =======
+const APPS_SCRIPT_URL = 'PEGAR_AQUI_URL_IMPLEMENTACION_PUBLICA_PTL'; // TODO: reemplazar con la URL de la implementación pública (sin login) del Code.gs de PTL una vez desplegada
+// ==============================
+
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+function textoFinMesActual() {
+  const hoy = new Date();
+  const ultimoDia = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0);
+  return ultimoDia.getDate() + ' de ' + MESES[ultimoDia.getMonth()] + ' de ' + ultimoDia.getFullYear();
+}
+
+let state = { empleados: [], solicitudes: [] };
+
+// ---- Navegación de tabs ----
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-' + btn.dataset.view).classList.add('active');
+  });
+});
+
+// ---- Carga de datos ----
+async function cargarDatos() {
+  try {
+    const res = await fetch(APPS_SCRIPT_URL + '?action=getAll');
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    state = data;
+    poblarSelectEmpleados();
+    renderSaldos();
+    renderListado();
+    renderSolicitudesAdmin();
+  } catch (err) {
+    document.getElementById('saldosList').innerHTML = '<div class="empty-state">No se pudo cargar la información. Revisa la conexión con Google Sheets. (' + err.message + ')</div>';
+  }
+}
+
+function poblarSelectEmpleados() {
+  const sel = document.getElementById('fEmpleado');
+  sel.innerHTML = state.empleados.map(e => `<option value="${e.Iniciales}">${e.Nombre}</option>`).join('');
+  actualizarPreviewSaldo();
+
+  const selResumen = document.getElementById('rEmpleado');
+  const valorPrevio = selResumen.value;
+  selResumen.innerHTML = state.empleados.map(e => `<option value="${e.Iniciales}">${e.Nombre}</option>`).join('');
+  if (valorPrevio) selResumen.value = valorPrevio;
+  renderResumen();
+}
+
+document.getElementById('rEmpleado').addEventListener('change', renderResumen);
+
+function renderResumen() {
+  const iniciales = document.getElementById('rEmpleado').value;
+  const emp = state.empleados.find(e => e.Iniciales === iniciales);
+  const cont = document.getElementById('resumenAnios');
+  if (!emp) return;
+
+  document.getElementById('resumenSaldoNum').textContent = emp.SaldoActual + ' días';
+  document.getElementById('resumenSaldoNota').textContent = 'Corresponde al saldo proyectado al ' + textoFinMesActual() + ' (último día del mes en curso).';
+
+  const porAnio = {};
+  state.solicitudes
+    .filter(s => s.Iniciales === iniciales)
+    .forEach(s => {
+      const y = new Date(s.FechaInicio + 'T00:00:00').getFullYear();
+      porAnio[y] = (porAnio[y] || 0) + Number(s.DiasHabiles);
+    });
+
+  const anios = Object.keys(porAnio).sort((a, b) => b - a);
+  if (!anios.length) {
+    cont.innerHTML = '<div class="empty-state">Sin vacaciones registradas para esta persona.</div>';
+    return;
+  }
+
+  const max = Math.max(...anios.map(a => porAnio[a]));
+  cont.innerHTML = anios.map(a => {
+    const val = Math.round(porAnio[a] * 100) / 100;
+    const pct = Math.max(4, Math.min(100, (val / max) * 100));
+    return `
+      <div class="saldo-row">
+        <div><div class="nombre">${a}</div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        <div class="valor">${val}</div>
+      </div>`;
+  }).join('');
+}
+
+// ---- Modo personal: link seguro que solo trae los datos de quien inició sesión ----
+const PARAMS_URL = new URLSearchParams(window.location.search);
+const MODO_PERSONAL = PARAMS_URL.get('modo') === 'personal';
+
+async function cargarResumenPersonal() {
+  document.querySelector('nav.tabs').style.display = 'none';
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-resumen').classList.add('active');
+
+  const selectorField = document.getElementById('rEmpleado').closest('.field');
+  selectorField.style.display = 'none';
+
+  const cont = document.getElementById('resumenAnios');
+
+  try {
+    const res = await fetch(APPS_SCRIPT_URL + '?action=getMiResumen');
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+
+    if (!document.getElementById('resumenNombreFijo')) {
+      const encabezado = document.createElement('div');
+      encabezado.id = 'resumenNombreFijo';
+      encabezado.style.cssText = "font-family:'Fraunces',serif; font-style:italic; font-size:20px; margin-bottom:22px;";
+      encabezado.textContent = data.nombre;
+      selectorField.parentNode.insertBefore(encabezado, selectorField);
+    }
+
+    document.getElementById('resumenSaldoNum').textContent = data.saldoActual + ' días';
+    document.getElementById('resumenSaldoNota').textContent = 'Corresponde al saldo proyectado al ' + textoFinMesActual() + ' (último día del mes en curso).';
+
+    const porAnio = {};
+    data.solicitudes.forEach(s => {
+      const y = new Date(s.FechaInicio + 'T00:00:00').getFullYear();
+      porAnio[y] = (porAnio[y] || 0) + Number(s.DiasHabiles);
+    });
+
+    const anios = Object.keys(porAnio).sort((a, b) => b - a);
+    if (!anios.length) {
+      cont.innerHTML = '<div class="empty-state">Sin vacaciones registradas todavía.</div>';
+      return;
+    }
+
+    const max = Math.max(...anios.map(a => porAnio[a]));
+    cont.innerHTML = anios.map(a => {
+      const val = Math.round(porAnio[a] * 100) / 100;
+      const pct = Math.max(4, Math.min(100, (val / max) * 100));
+      return `
+        <div class="saldo-row">
+          <div><div class="nombre">${a}</div></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+          <div class="valor">${val}</div>
+        </div>`;
+    }).join('');
+  } catch (err) {
+    cont.innerHTML = '<div class="empty-state">' + err.message + '</div>';
+  }
+}
+
+// ---- Cálculo de fecha de término a partir de fecha inicio + días hábiles (lun-vie) ----
+function calcularFechaFin(inicioStr, dias) {
+  const diasEnteros = Math.ceil(Number(dias));
+  if (!inicioStr || diasEnteros <= 0) return '';
+  const cur = new Date(inicioStr + 'T00:00:00');
+  if (isNaN(cur)) return '';
+  let contados = 0;
+  while (contados < diasEnteros) {
+    const day = cur.getDay();
+    if (day !== 0 && day !== 6) {
+      contados++;
+      if (contados === diasEnteros) break;
+    }
+    cur.setDate(cur.getDate() + 1);
+  }
+  return formatISO(cur);
+}
+
+function formatISO(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+document.getElementById('fInicio').addEventListener('change', autoCalcularFin);
+document.getElementById('fDias').addEventListener('input', autoCalcularFin);
+document.getElementById('fEmpleado').addEventListener('change', actualizarPreviewSaldo);
+
+function autoCalcularFin() {
+  const inicio = document.getElementById('fInicio').value;
+  const dias = document.getElementById('fDias').value;
+  document.getElementById('fFin').value = calcularFechaFin(inicio, dias);
+  actualizarPreviewSaldo();
+}
+
+function actualizarPreviewSaldo() {
+  const iniciales = document.getElementById('fEmpleado').value;
+  const emp = state.empleados.find(e => e.Iniciales === iniciales);
+  const preview = document.getElementById('saldoPreview');
+  if (!emp) { preview.style.display = 'none'; return; }
+
+  const dias = Number(document.getElementById('fDias').value) || 0;
+  const restante = Math.round((emp.SaldoActual - dias) * 100) / 100;
+
+  preview.style.display = 'flex';
+  document.getElementById('saldoPreviewLabel').textContent =
+    dias > 0 ? `Saldo actual ${emp.SaldoActual} → quedarían` : 'Saldo actual';
+  document.getElementById('saldoPreviewNum').textContent = (dias > 0 ? restante : emp.SaldoActual) + ' días';
+  preview.classList.toggle('warn', restante < 0);
+}
+
+// ---- Envío de solicitud ----
+document.getElementById('btnSubmit').addEventListener('click', async () => {
+  const iniciales = document.getElementById('fEmpleado').value;
+  const fechaInicio = document.getElementById('fInicio').value;
+  const fechaFin = document.getElementById('fFin').value;
+  const diasHabiles = Number(document.getElementById('fDias').value);
+  const comentario = document.getElementById('fComentario').value;
+  const toast = document.getElementById('toast');
+  const btn = document.getElementById('btnSubmit');
+
+  if (!iniciales || !fechaInicio || !fechaFin || !diasHabiles) {
+    toast.className = 'toast err';
+    toast.textContent = 'Completa persona, fechas y días hábiles antes de registrar.';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Registrando…';
+
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'save',
+        record: { iniciales, fechaInicio, fechaFin, diasHabiles, comentario }
+      })
+    });
+    const data = await res.json();
+    if (data.error || data.ok === false) throw new Error(data.error || 'Error desconocido');
+
+    toast.className = 'toast ok';
+    toast.textContent = 'Solicitud registrada. Se generó un borrador en Gmail para administración y remuneraciones — revísalo antes de enviarlo.';
+
+    document.getElementById('fInicio').value = '';
+    document.getElementById('fFin').value = '';
+    document.getElementById('fDias').value = '';
+    document.getElementById('fComentario').value = '';
+
+    await cargarDatos();
+  } catch (err) {
+    toast.className = 'toast err';
+    toast.textContent = 'No se pudo registrar la solicitud: ' + err.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Registrar solicitud';
+  }
+});
+
+// ---- Vista Saldos ----
+function renderSaldos() {
+  const cont = document.getElementById('saldosList');
+  if (!state.empleados.length) {
+    cont.innerHTML = '<div class="empty-state">No hay empleados cargados en la hoja "Empleados".</div>';
+    return;
+  }
+  const max = Math.max(20, ...state.empleados.map(e => e.SaldoActual));
+  cont.innerHTML = state.empleados.map(e => {
+    const pct = Math.max(0, Math.min(100, (e.SaldoActual / max) * 100));
+    return `
+      <div class="saldo-row">
+        <div>
+          <div class="nombre">${e.Nombre}</div>
+          <span class="iniciales">${e.Iniciales}</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        <div class="valor">${e.SaldoActual}</div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('saldosFootnote').textContent =
+    'Cada persona acumula 1,25 días por mes trabajado. Saldos proyectados al ' + textoFinMesActual() + ' (último día del mes en curso). Se actualizan automáticamente y descuentan cada solicitud registrada.';
+}
+
+// ---- Vista Listado mensual (calendario) ----
+const COLOR_MAP = {
+  ML: '#2F5233',
+  CdV: '#3D5A80',
+  MJC: '#B8863B',
+  RA: '#8B4049'
+};
+const FALLBACK_COLORS = ['#5B7065', '#6B5B8C', '#8C6B4F', '#4F6B8C'];
+
+function colorFor(iniciales) {
+  if (COLOR_MAP[iniciales]) return COLOR_MAP[iniciales];
+  let hash = 0;
+  for (let i = 0; i < iniciales.length; i++) hash = iniciales.charCodeAt(i) + ((hash << 5) - hash);
+  return FALLBACK_COLORS[Math.abs(hash) % FALLBACK_COLORS.length];
+}
+
+function nombreDe(iniciales) {
+  return (state.empleados.find(e => e.Iniciales === iniciales) || {}).Nombre || iniciales;
+}
+
+function construirMapaDias(solicitudes) {
+  const mapa = {};
+  solicitudes.forEach(s => {
+    const d1 = new Date(s.FechaInicio + 'T00:00:00');
+    const d2 = new Date(s.FechaFin + 'T00:00:00');
+    if (isNaN(d1) || isNaN(d2)) return;
+    const cur = new Date(d1);
+    while (cur <= d2) {
+      const day = cur.getDay();
+      if (day !== 0 && day !== 6) {
+        const key = formatISO(cur);
+        if (!mapa[key]) mapa[key] = [];
+        mapa[key].push(s.Iniciales);
+      }
+      cur.setDate(cur.getDate() + 1);
+    }
+  });
+  return mapa;
+}
+
+function renderLeyenda() {
+  return `<div class="cal-legend">${state.empleados.map(e => `
+    <span class="cal-legend-item">
+      <span class="cal-legend-dot" style="background:${colorFor(e.Iniciales)}"></span>${e.Nombre}
+    </span>`).join('')}</div>`;
+}
+
+function renderCalendarioMes(year, month, mapaDias) {
+  const primerDia = new Date(year, month, 1);
+  const diasEnMes = new Date(year, month + 1, 0).getDate();
+  let offset = primerDia.getDay() - 1;
+  if (offset < 0) offset = 6;
+
+  let celdas = '';
+  for (let i = 0; i < offset; i++) celdas += '<div class="cal-cell empty"></div>';
+
+  for (let d = 1; d <= diasEnMes; d++) {
+    const key = formatISO(new Date(year, month, d));
+    const gente = [...new Set(mapaDias[key] || [])];
+    const dots = gente.map(ini => `<span class="cal-dot" style="background:${colorFor(ini)}" title="${nombreDe(ini)}">${ini}</span>`).join('');
+    celdas += `<div class="cal-cell${gente.length ? ' has-vac' : ''}"><span class="cal-daynum">${d}</span><div class="cal-dots">${dots}</div></div>`;
+  }
+
+  return `
+    <div class="mes-block">
+      <h3>${MESES[month]} ${year}</h3>
+      <div class="cal-grid">
+        <div class="cal-weekday">L</div><div class="cal-weekday">M</div><div class="cal-weekday">M</div><div class="cal-weekday">J</div><div class="cal-weekday">V</div><div class="cal-weekday">S</div><div class="cal-weekday">D</div>
+        ${celdas}
+      </div>
+    </div>`;
+}
+
+function renderListado() {
+  const filtro = document.getElementById('filtroAnio');
+  const anios = [...new Set(state.solicitudes.map(s => new Date(s.FechaInicio).getFullYear()))].sort((a,b) => b - a);
+  const anioActual = new Date().getFullYear();
+  if (!filtro.dataset.init) {
+    filtro.innerHTML = '<option value="todos">Todos los años</option>' +
+      anios.map(a => `<option value="${a}" ${a === anioActual ? 'selected' : ''}>${a}</option>`).join('');
+    filtro.dataset.init = '1';
+    filtro.addEventListener('change', renderListado);
+  }
+
+  const anioSel = filtro.value;
+  let solicitudes = [...state.solicitudes];
+  if (anioSel !== 'todos') {
+    solicitudes = solicitudes.filter(s => {
+      const y1 = new Date(s.FechaInicio).getFullYear();
+      const y2 = new Date(s.FechaFin).getFullYear();
+      return y1 === Number(anioSel) || y2 === Number(anioSel);
+    });
+  }
+
+  const cont = document.getElementById('listadoContainer');
+
+  const mapaDias = construirMapaDias(solicitudes);
+
+  let metaArr;
+  if (anioSel !== 'todos') {
+    // Año específico: mostrar los 12 meses, tengan o no vacaciones registradas
+    const y = Number(anioSel);
+    metaArr = Array.from({ length: 12 }, (_, m) => [y, m]);
+  } else {
+    // Todos los años: mostrar solo los meses que efectivamente tienen datos
+    const metas = new Set();
+    solicitudes.forEach(s => {
+      const d1 = new Date(s.FechaInicio + 'T00:00:00');
+      const d2 = new Date(s.FechaFin + 'T00:00:00');
+      if (!isNaN(d1)) metas.add(d1.getFullYear() + ',' + d1.getMonth());
+      if (!isNaN(d2)) metas.add(d2.getFullYear() + ',' + d2.getMonth());
+    });
+    metaArr = [...metas]
+      .map(m => m.split(',').map(Number))
+      .sort((a, b) => (b[0] - a[0]) || (b[1] - a[1]));
+  }
+
+  if (!metaArr.length) {
+    cont.innerHTML = '<div class="empty-state">No hay vacaciones registradas para este período.</div>';
+    return;
+  }
+
+  cont.innerHTML = renderLeyenda() + '<div class="cal-months-grid">' + metaArr.map(([y, m]) => renderCalendarioMes(y, m, mapaDias)).join('') + '</div>';
+}
+
+// ---- Gestión de equipo (agregar / eliminar) ----
+document.getElementById('btnGestionEquipo').addEventListener('click', () => {
+  const panel = document.getElementById('gestionEquipoPanel');
+  const abrir = panel.style.display === 'none';
+  panel.style.display = abrir ? 'block' : 'none';
+  if (abrir) renderListaEquipo();
+});
+
+document.getElementById('geFechaIngreso').addEventListener('change', actualizarPreviewIngreso);
+
+function calcularSaldoProrateado(fechaIngresoStr) {
+  const ingreso = new Date(fechaIngresoStr + 'T00:00:00');
+  const year = ingreso.getFullYear();
+  const month = ingreso.getMonth();
+  const diasEnMes = new Date(year, month + 1, 0).getDate();
+  const diaIngreso = ingreso.getDate();
+  const diasTrabajados = diasEnMes - diaIngreso + 1;
+  const proporcion = Math.max(0, Math.min(1, diasTrabajados / diasEnMes));
+  const saldo = Math.round(1.25 * proporcion * 100) / 100;
+  const corte = formatISO(new Date(year, month + 1, 0));
+  return { saldo, corte, diasEnMes, diasTrabajados };
+}
+
+function actualizarPreviewIngreso() {
+  const fecha = document.getElementById('geFechaIngreso').value;
+  const preview = document.getElementById('geSaldoPreview');
+  if (!fecha) { preview.textContent = ''; return; }
+  const { saldo, corte, diasEnMes, diasTrabajados } = calcularSaldoProrateado(fecha);
+  preview.textContent = `Trabajó ${diasTrabajados} de ${diasEnMes} días del mes → saldo inicial estimado: ${saldo} días (corte al ${corte})`;
+}
+
+document.getElementById('geBtnAgregar').addEventListener('click', async () => {
+  const nombre = document.getElementById('geNombre').value.trim();
+  const iniciales = document.getElementById('geIniciales').value.trim();
+  const email = document.getElementById('geEmail').value.trim();
+  const fechaIngreso = document.getElementById('geFechaIngreso').value;
+  const toast = document.getElementById('geToast');
+  const btn = document.getElementById('geBtnAgregar');
+
+  if (!nombre || !iniciales || !fechaIngreso || !email) {
+    toast.className = 'toast err';
+    toast.textContent = 'Completa nombre, iniciales, email y fecha de ingreso.';
+    return;
+  }
+  if (state.empleados.some(e => e.Iniciales.toLowerCase() === iniciales.toLowerCase())) {
+    toast.className = 'toast err';
+    toast.textContent = 'Ya existe una persona con esas iniciales.';
+    return;
+  }
+
+  const { saldo, corte } = calcularSaldoProrateado(fechaIngreso);
+
+  btn.disabled = true;
+  btn.textContent = 'Agregando…';
+
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'addEmpleado',
+        record: { nombre, iniciales, email, saldoBase: saldo, fechaCorte: corte }
+      })
+    });
+    const data = await res.json();
+    if (data.error || data.ok === false) throw new Error(data.error || 'Error desconocido');
+
+    toast.className = 'toast ok';
+    toast.textContent = `${nombre} agregado con saldo inicial de ${saldo} días (corte al ${corte}).`;
+
+    document.getElementById('geNombre').value = '';
+    document.getElementById('geIniciales').value = '';
+    document.getElementById('geEmail').value = '';
+    document.getElementById('geFechaIngreso').value = '';
+    document.getElementById('geSaldoPreview').textContent = '';
+
+    await cargarDatos();
+    renderListaEquipo();
+  } catch (err) {
+    toast.className = 'toast err';
+    toast.textContent = 'No se pudo agregar: ' + err.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Agregar';
+  }
+});
+
+function renderListaEquipo() {
+  const cont = document.getElementById('geLista');
+  if (!state.empleados.length) {
+    cont.innerHTML = '<div class="empty-state">No hay trabajadores cargados.</div>';
+    return;
+  }
+  cont.innerHTML = state.empleados.map(e => `
+    <div class="ge-row">
+      <span>${e.Nombre} <span class="iniciales">${e.Iniciales}</span></span>
+      <button class="ge-delete" data-iniciales="${e.Iniciales}">Eliminar</button>
+    </div>`).join('');
+
+  cont.querySelectorAll('.ge-delete').forEach(btn => {
+    btn.addEventListener('click', () => eliminarEmpleado(btn.dataset.iniciales, btn));
+  });
+}
+
+async function eliminarEmpleado(iniciales, btnEl) {
+  const emp = state.empleados.find(e => e.Iniciales === iniciales);
+  const nombre = emp ? emp.Nombre : iniciales;
+  if (!confirm(`¿Eliminar a ${nombre} del equipo? Su historial de vacaciones se conserva, pero ya no va a aparecer en saldos, resumen ni en el formulario de ingreso.`)) return;
+
+  btnEl.disabled = true;
+  btnEl.textContent = 'Eliminando…';
+
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'deleteEmpleado', iniciales })
+    });
+    const data = await res.json();
+    if (data.error || data.ok === false) throw new Error(data.error || 'Error desconocido');
+
+    await cargarDatos();
+    renderListaEquipo();
+  } catch (err) {
+    alert('No se pudo eliminar: ' + err.message);
+    btnEl.disabled = false;
+    btnEl.textContent = 'Eliminar';
+  }
+}
+
+// ---- Vista Solicitudes (admin: editar / eliminar) ----
+let solicitudEditandoId = null;
+
+function nombreDeIniciales(iniciales) {
+  return (state.empleados.find(e => e.Iniciales === iniciales) || {}).Nombre || iniciales;
+}
+
+function renderSolicitudesAdmin() {
+  const filtro = document.getElementById('filtroAnioSolicitudes');
+  const orden = document.getElementById('ordenSolicitudes');
+  const anios = [...new Set(state.solicitudes.map(s => new Date(s.FechaInicio).getFullYear()))].sort((a, b) => b - a);
+  const anioActual = new Date().getFullYear();
+  if (!filtro.dataset.init) {
+    filtro.innerHTML = '<option value="todos">Todos los años</option>' +
+      anios.map(a => `<option value="${a}" ${a === anioActual ? 'selected' : ''}>${a}</option>`).join('');
+    filtro.dataset.init = '1';
+    filtro.addEventListener('change', renderSolicitudesAdmin);
+  }
+  if (!orden.dataset.init) {
+    orden.dataset.init = '1';
+    orden.addEventListener('change', renderSolicitudesAdmin);
+  }
+
+  const anioSel = filtro.value;
+  let solicitudes = [...state.solicitudes];
+  if (anioSel !== 'todos') {
+    solicitudes = solicitudes.filter(s => new Date(s.FechaInicio).getFullYear() === Number(anioSel));
+  }
+
+  const ordenSel = orden.value;
+  solicitudes.sort((a, b) => {
+    if (ordenSel === 'fecha_asc') return new Date(a.FechaInicio) - new Date(b.FechaInicio);
+    if (ordenSel === 'trabajador_asc') return nombreDeIniciales(a.Iniciales).localeCompare(nombreDeIniciales(b.Iniciales)) || (new Date(b.FechaInicio) - new Date(a.FechaInicio));
+    if (ordenSel === 'trabajador_desc') return nombreDeIniciales(b.Iniciales).localeCompare(nombreDeIniciales(a.Iniciales)) || (new Date(b.FechaInicio) - new Date(a.FechaInicio));
+    return new Date(b.FechaInicio) - new Date(a.FechaInicio); // fecha_desc (default)
+  });
+
+  const cont = document.getElementById('solicitudesContainer');
+  if (!solicitudes.length) {
+    cont.innerHTML = '<div class="empty-state">No hay solicitudes registradas para este período.</div>';
+    return;
+  }
+
+  const opcionesEmpleados = state.empleados.map(e => `<option value="${e.Iniciales}">${e.Nombre}</option>`).join('');
+
+  const filas = solicitudes.map(s => {
+    const estado = s.Estado || 'Aprobada';
+    const pendiente = estado === 'Pendiente';
+
+    if (String(s.ID) === String(solicitudEditandoId)) {
+      return `
+        <tr data-id="${s.ID}">
+          <td><select class="edit-iniciales">${opcionesEmpleados}</select></td>
+          <td><input type="date" class="edit-inicio" value="${s.FechaInicio}"></td>
+          <td><input type="date" class="edit-fin" value="${s.FechaFin}"></td>
+          <td><input type="number" step="0.5" min="0" class="edit-dias" value="${s.DiasHabiles}" style="width:60px;"></td>
+          <td class="estado-cell">${estado}</td>
+          <td><input type="text" class="edit-comentario" value="${(s.Comentario || '').replace(/"/g, '&quot;')}"></td>
+          <td>
+            <div class="acciones-row">
+              <button class="accion-btn guardar" data-id="${s.ID}">Guardar</button>
+              <button class="accion-btn cancelar" data-id="${s.ID}">Cancelar</button>
+            </div>
+          </td>
+        </tr>`;
+    }
+    return `
+      <tr>
+        <td>${nombreDeIniciales(s.Iniciales)}</td>
+        <td>${s.FechaInicio}</td>
+        <td>${s.FechaFin}</td>
+        <td class="dias">${s.DiasHabiles}</td>
+        <td class="estado-cell ${pendiente ? 'estado-pendiente' : 'estado-aprobada'}">${estado}</td>
+        <td class="comentario">${s.Comentario || ''}</td>
+        <td>
+          <div class="acciones-row">
+            ${pendiente ? `<button class="accion-btn aprobar" data-id="${s.ID}">Aprobar</button>` : ''}
+            <button class="accion-btn editar" data-id="${s.ID}">Editar</button>
+            <button class="accion-btn eliminar" data-id="${s.ID}">Eliminar</button>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+
+  cont.innerHTML = `
+    <table class="tabla-solicitudes">
+      <thead>
+        <tr>
+          <th>Persona</th><th>Inicio</th><th>Término</th><th>Días</th><th>Estado</th><th>Comentario</th><th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>${filas}</tbody>
+    </table>`;
+
+  // Preseleccionar el empleado correcto en la fila en edición
+  if (solicitudEditandoId) {
+    const sol = solicitudes.find(s => String(s.ID) === String(solicitudEditandoId));
+    const sel = cont.querySelector('.edit-iniciales');
+    if (sol && sel) sel.value = sol.Iniciales;
+  }
+
+  cont.querySelectorAll('.accion-btn.aprobar').forEach(btn => {
+    btn.addEventListener('click', () => aprobarSolicitudAdmin(btn.dataset.id, btn));
+  });
+
+  cont.querySelectorAll('.accion-btn.editar').forEach(btn => {
+    btn.addEventListener('click', () => {
+      solicitudEditandoId = btn.dataset.id;
+      renderSolicitudesAdmin();
+    });
+  });
+
+  cont.querySelectorAll('.accion-btn.cancelar').forEach(btn => {
+    btn.addEventListener('click', () => {
+      solicitudEditandoId = null;
+      renderSolicitudesAdmin();
+    });
+  });
+
+  cont.querySelectorAll('.accion-btn.guardar').forEach(btn => {
+    btn.addEventListener('click', () => guardarEdicionSolicitud(btn.dataset.id, btn));
+  });
+
+  cont.querySelectorAll('.accion-btn.eliminar').forEach(btn => {
+    btn.addEventListener('click', () => eliminarSolicitud(btn.dataset.id, btn));
+  });
+}
+
+async function aprobarSolicitudAdmin(id, btnEl) {
+  const toast = document.getElementById('solicitudesToast');
+  btnEl.disabled = true;
+  btnEl.textContent = 'Aprobando…';
+
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'aprobarSolicitud', id })
+    });
+    const data = await res.json();
+    if (data.error || data.ok === false) throw new Error(data.error || 'Error desconocido');
+
+    toast.className = 'toast ok';
+    toast.textContent = 'Solicitud aprobada. Se generó el borrador de comprobante en Gmail.';
+
+    await cargarDatos();
+  } catch (err) {
+    toast.className = 'toast err';
+    toast.textContent = 'No se pudo aprobar: ' + err.message;
+    btnEl.disabled = false;
+    btnEl.textContent = 'Aprobar';
+  }
+}
+
+async function guardarEdicionSolicitud(id, btnEl) {
+  const fila = btnEl.closest('tr');
+  const iniciales = fila.querySelector('.edit-iniciales').value;
+  const fechaInicio = fila.querySelector('.edit-inicio').value;
+  const fechaFin = fila.querySelector('.edit-fin').value;
+  const diasHabiles = Number(fila.querySelector('.edit-dias').value);
+  const comentario = fila.querySelector('.edit-comentario').value;
+  const toast = document.getElementById('solicitudesToast');
+
+  if (!iniciales || !fechaInicio || !fechaFin || !diasHabiles) {
+    toast.className = 'toast err';
+    toast.textContent = 'Completa persona, fechas y días antes de guardar.';
+    return;
+  }
+
+  btnEl.disabled = true;
+  btnEl.textContent = 'Guardando…';
+
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'updateSolicitud',
+        record: { id, iniciales, fechaInicio, fechaFin, diasHabiles, comentario }
+      })
+    });
+    const data = await res.json();
+    if (data.error || data.ok === false) throw new Error(data.error || 'Error desconocido');
+
+    toast.className = 'toast ok';
+    toast.textContent = 'Solicitud actualizada.';
+    solicitudEditandoId = null;
+
+    await cargarDatos();
+  } catch (err) {
+    toast.className = 'toast err';
+    toast.textContent = 'No se pudo guardar: ' + err.message;
+    btnEl.disabled = false;
+    btnEl.textContent = 'Guardar';
+  }
+}
+
+async function eliminarSolicitud(id, btnEl) {
+  if (!confirm('¿Eliminar esta solicitud de vacaciones? Esta acción no se puede deshacer.')) return;
+
+  const toast = document.getElementById('solicitudesToast');
+  btnEl.disabled = true;
+  btnEl.textContent = 'Eliminando…';
+
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'deleteSolicitud', id })
+    });
+    const data = await res.json();
+    if (data.error || data.ok === false) throw new Error(data.error || 'Error desconocido');
+
+    toast.className = 'toast ok';
+    toast.textContent = 'Solicitud eliminada.';
+
+    await cargarDatos();
+  } catch (err) {
+    toast.className = 'toast err';
+    toast.textContent = 'No se pudo eliminar: ' + err.message;
+    btnEl.disabled = false;
+    btnEl.textContent = 'Eliminar';
+  }
+}
+
+if (MODO_PERSONAL) {
+  cargarResumenPersonal();
+} else {
+  cargarDatos();
+}
+</script>
+
+</body>
+</html>
